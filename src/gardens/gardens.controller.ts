@@ -65,7 +65,7 @@ export class GardensController {
    * GET /api/gardens/:id
    * Lấy garden theo ID
    */
-  @Get(': id')
+  @Get(':id')
   @ApiOperation({ summary: 'Get garden by ID' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Return garden' })
@@ -100,7 +100,7 @@ export class GardensController {
    * DELETE /api/gardens/:id
    * Xóa garden
    */
-  @Delete(': id')
+  @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete garden' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
@@ -121,7 +121,7 @@ export class GardensController {
    * POST /api/gardens/:id/pump/on
    * Bật máy bơm
    */
-  @Post(': id/pump/on')
+  @Post(':id/pump/on')
   @ApiOperation({ summary: 'Turn pump ON' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Command sent' })

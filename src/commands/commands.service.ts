@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { MqttService } from '../mqtt/mqtt.service';
 import {
   DeviceAction,
@@ -68,7 +68,7 @@ export class CommandsService implements OnModuleInit {
     durationSeconds?: number,
   ): Promise<CommandResponseDto> {
     // Tạo unique command ID
-    const commandId = `cmd_${uuidv4().substring(0, 12)}`;
+    const commandId = `cmd_${randomUUID().substring(0, 12)}`;
     const timestamp = Date.now();
 
     // Tạo payload
@@ -208,7 +208,7 @@ export class CommandsService implements OnModuleInit {
     action: DeviceAction,
     durationSeconds?: number,
   ): Promise<string> {
-    const commandId = `cmd_${uuidv4().substring(0, 12)}`;
+    const commandId = `cmd_${randomUUID().substring(0, 12)}`;
 
     const payload: CommandPayload = {
       command_id: commandId,
