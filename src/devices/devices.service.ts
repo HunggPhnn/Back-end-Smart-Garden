@@ -3,23 +3,18 @@ import {
   Logger,
   NotFoundException,
   OnModuleInit,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MqttService } from '../mqtt/mqtt.service';
+import { GardenGateway } from '../gateway/garden.gateway';
 import {
   SensorMessageDto,
   DeviceStatusMessageDto,
 } from './dto/sensor-data.dto';
 import { Device } from '@prisma/client';
 
-/**
- * DevicesService - Service xử lý logic liên quan đến thiết bị ESP32
- *
- * Responsibilities:
- * - Nhận và lưu dữ liệu sensor từ MQTT
- * - Cập nhật trạng thái thiết bị
- * - Cung cấp API để query thông tin device
- */
 @Injectable()
 export class DevicesService implements OnModuleInit {
   private readonly logger = new Logger(DevicesService.name);
@@ -27,19 +22,16 @@ export class DevicesService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     private mqttService: MqttService,
+    @Inject(forwardRef(() => GardenGateway))
+    private gardenGateway: GardenGateway,
   ) {}
 
-  /**
-   * Đăng ký MQTT handlers khi module khởi tạo
-   */
   onModuleInit() {
-    // Handler cho dữ liệu cảm biến
     this.mqttService.registerHandler(
       'garden/+/sensors',
       this.handleSensorData.bind(this),
     );
 
-    // Handler cho trạng thái thiết bị
     this.mqttService.registerHandler(
       'garden/+/status',
       this.handleDeviceStatus.bind(this),
@@ -50,9 +42,6 @@ export class DevicesService implements OnModuleInit {
 
   /**
    * Xử lý dữ liệu cảm biến từ ESP32
-   *
-   * @param topic - MQTT topic (VD: garden/1/sensors)
-   * @param payload - Dữ liệu sensor
    */
   async handleSensorData(
     topic: string,
@@ -74,14 +63,12 @@ export class DevicesService implements OnModuleInit {
           `dark=${payload.sensors.is_dark}`,
       );
 
-      // Tìm device theo device_id
       const device = await this.prisma.device.findUnique({
         where: { deviceCode: payload.device_id },
       });
 
       if (!device) {
-        // Nếu device chưa tồn tại, tạo mới
-        this.logger.log(`Creating new device: ${payload.device_id}`);
+        this.logger.log(`Creating new device:  ${payload.device_id}`);
         await this.prisma.device.create({
           data: {
             deviceCode: payload.device_id,
@@ -94,7 +81,6 @@ export class DevicesService implements OnModuleInit {
           },
         });
       } else {
-        // Cập nhật dữ liệu sensor real-time
         await this.prisma.device.update({
           where: { id: device.id },
           data: {
@@ -108,11 +94,17 @@ export class DevicesService implements OnModuleInit {
         });
       }
 
-      // TODO: Emit WebSocket event để real-time update cho mobile app
-      // TODO: Kiểm tra ngưỡng cảnh báo và gửi notification
+      // *** MỚI:  Emit WebSocket event ***
+      this.gardenGateway.emitSensorUpdate(gardenId, {
+        temperature: payload.sensors.temperature,
+        airHumidity: payload.sensors.air_humidity,
+        soilMoisture: payload.sensors.soil_moisture,
+        isDark: payload.sensors.is_dark,
+        timestamp: new Date().toISOString(),
+      });
     } catch (error) {
       this.logger.error(
-        `Failed to handle sensor data:  ${error.message}`,
+        `Failed to handle sensor data: ${error.message}`,
         error.stack,
       );
     }
@@ -120,22 +112,20 @@ export class DevicesService implements OnModuleInit {
 
   /**
    * Xử lý cập nhật trạng thái thiết bị từ ESP32
-   *
-   * @param topic - MQTT topic (VD: garden/1/status)
-   * @param payload - Trạng thái thiết bị
    */
   async handleDeviceStatus(
     topic: string,
     payload: DeviceStatusMessageDto,
   ): Promise<void> {
     try {
+      const gardenId = this.mqttService.extractGardenIdFromTopic(topic);
+
       this.logger.debug(
         `📡 Device status:  ${payload.device_id} - ` +
           `pump=${payload.pump_status}, led=${payload.led_status}, ` +
           `connected=${payload.is_connected}`,
       );
 
-      // Cập nhật trạng thái thiết bị
       await this.prisma.device.update({
         where: { deviceCode: payload.device_id },
         data: {
@@ -146,7 +136,15 @@ export class DevicesService implements OnModuleInit {
         },
       });
 
-      // TODO: Emit WebSocket event
+      // *** MỚI: Emit WebSocket event ***
+      if (gardenId) {
+        this.gardenGateway.emitDeviceStatus(gardenId, {
+          isPumpOn: payload.pump_status,
+          isLedOn: payload.led_status,
+          isConnected: payload.is_connected,
+          timestamp: new Date().toISOString(),
+        });
+      }
     } catch (error) {
       this.logger.error(
         `Failed to handle device status: ${error.message}`,
@@ -155,9 +153,6 @@ export class DevicesService implements OnModuleInit {
     }
   }
 
-  /**
-   * Lấy thông tin device theo ID
-   */
   async findById(id: number): Promise<Device> {
     const device = await this.prisma.device.findUnique({
       where: { id },
@@ -170,9 +165,6 @@ export class DevicesService implements OnModuleInit {
     return device;
   }
 
-  /**
-   * Lấy thông tin device theo device code (ESP32_xxx)
-   */
   async findByDeviceCode(deviceCode: string): Promise<Device> {
     const device = await this.prisma.device.findUnique({
       where: { deviceCode },
@@ -185,20 +177,13 @@ export class DevicesService implements OnModuleInit {
     return device;
   }
 
-  /**
-   * Lấy danh sách tất cả devices
-   */
   async findAll(): Promise<Device[]> {
     return this.prisma.device.findMany({
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  /**
-   * Tạo device mới (dùng khi setup garden)
-   */
   async create(deviceCode: string): Promise<Device> {
-    // Kiểm tra device đã tồn tại chưa
     const existing = await this.prisma.device.findUnique({
       where: { deviceCode },
     });
@@ -215,10 +200,6 @@ export class DevicesService implements OnModuleInit {
     });
   }
 
-  /**
-   * Kiểm tra device có online không
-   * Device được coi là offline nếu không nhận data trong 30 giây
-   */
   async checkDeviceOnlineStatus(deviceId: number): Promise<boolean> {
     const device = await this.findById(deviceId);
 

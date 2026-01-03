@@ -1,15 +1,12 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { DevicesController } from './devices.controller';
 import { DevicesService } from './devices.service';
-import { PrismaModule } from '../prisma/prisma.module';
+import { GatewayModule } from '../gateway/gateway.module';
 
-/**
- * DevicesModule - Module quản lý thiết bị ESP32
- */
 @Module({
-  imports: [PrismaModule],
+  imports: [forwardRef(() => GatewayModule)],
   controllers: [DevicesController],
   providers: [DevicesService],
-  exports: [DevicesService], // Export để module khác (Gardens, Irrigation) sử dụng
+  exports: [DevicesService],
 })
 export class DevicesModule {}
