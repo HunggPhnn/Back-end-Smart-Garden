@@ -1,11 +1,29 @@
 import { PartialType } from '@nestjs/swagger';
 import { CreateGardenDto } from './create-garden.dto';
-import { IsBoolean, IsNumber, IsOptional, Min, Max } from 'class-validator';
+import {
+  IsBoolean,
+  IsNumber,
+  IsOptional,
+  IsEnum,
+  Min,
+  Max,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IrrigationMode } from '@prisma/client';
 
 export class UpdateGardenDto extends PartialType(CreateGardenDto) {
   @ApiPropertyOptional({
-    description: 'Auto irrigation threshold (%)',
+    enum: IrrigationMode,
+    description: 'Irrigation mode',
+    example: 'auto',
+  })
+  @IsOptional()
+  @IsEnum(IrrigationMode)
+  irrigationMode?: IrrigationMode;
+
+  @ApiPropertyOptional({
+    description:
+      'Auto irrigation threshold (%) - triggers when soil moisture drops below',
     example: 30,
     minimum: 0,
     maximum: 100,
@@ -37,12 +55,12 @@ export class UpdateGardenDto extends PartialType(CreateGardenDto) {
   @IsOptional()
   @IsNumber()
   @Min(1)
-  @Max(168) // 1 tuần
+  @Max(168)
   periodicIntervalHours?: number;
 
   @ApiPropertyOptional({
-    description: 'Auto LED mode (turn on when dark)',
-    example: false,
+    description: 'Auto LED mode - turn on LED when dark',
+    example: true,
   })
   @IsOptional()
   @IsBoolean()
