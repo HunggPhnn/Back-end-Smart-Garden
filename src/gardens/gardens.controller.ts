@@ -21,13 +21,12 @@ import { GardensService } from './gardens.service';
 import { CreateGardenDto } from './dto/create-garden.dto';
 import { UpdateGardenDto } from './dto/update-garden.dto';
 import { PumpControlDto } from './dto/control-device.dto';
-
-// Tạm thời hardcode userId (Phase 5 sẽ lấy từ JWT)
-const TEMP_USER_ID = 1;
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { CurrentUserData } from '../common/types/auth.types';
 
 @ApiTags('Gardens')
+@ApiBearerAuth()
 @Controller('gardens')
-// @ApiBearerAuth() // Uncomment khi có auth
 export class GardensController {
   constructor(private readonly gardensService: GardensService) {}
 
@@ -35,36 +34,23 @@ export class GardensController {
   // CRUD OPERATIONS
   // ==========================================
 
-  /**
-   * POST /api/gardens
-   * Tạo garden mới
-   */
   @Post()
   @ApiOperation({ summary: 'Create a new garden' })
   @ApiResponse({ status: HttpStatus.CREATED, description: 'Garden created' })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: 'Device already assigned',
-  })
-  async create(@Body() dto: CreateGardenDto) {
-    return this.gardensService.create(TEMP_USER_ID, dto);
+  async create(
+    @CurrentUser('id') userId: number,
+    @Body() dto: CreateGardenDto,
+  ) {
+    return this.gardensService.create(userId, dto);
   }
 
-  /**
-   * GET /api/gardens
-   * Lấy tất cả gardens của user
-   */
   @Get()
   @ApiOperation({ summary: 'Get all gardens for current user' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Return all gardens' })
-  async findAll() {
-    return this.gardensService.findAllByUser(TEMP_USER_ID);
+  async findAll(@CurrentUser('id') userId: number) {
+    return this.gardensService.findAllByUser(userId);
   }
 
-  /**
-   * GET /api/gardens/:id
-   * Lấy garden theo ID
-   */
   @Get(':id')
   @ApiOperation({ summary: 'Get garden by ID' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
@@ -73,139 +59,98 @@ export class GardensController {
     status: HttpStatus.NOT_FOUND,
     description: 'Garden not found',
   })
-  async findById(@Param('id', ParseIntPipe) id: number) {
-    return this.gardensService.findById(id, TEMP_USER_ID);
+  async findById(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('id') userId: number,
+  ) {
+    return this.gardensService.findById(id, userId);
   }
 
-  /**
-   * PUT /api/gardens/:id
-   * Cập nhật garden
-   */
   @Put(':id')
   @ApiOperation({ summary: 'Update garden' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Garden updated' })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Garden not found',
-  })
   async update(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('id') userId: number,
     @Body() dto: UpdateGardenDto,
   ) {
-    return this.gardensService.update(id, TEMP_USER_ID, dto);
+    return this.gardensService.update(id, userId, dto);
   }
 
-  /**
-   * DELETE /api/gardens/:id
-   * Xóa garden
-   */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete garden' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
   @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Garden deleted' })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Garden not found',
-  })
-  async delete(@Param('id', ParseIntPipe) id: number) {
-    await this.gardensService.delete(id, TEMP_USER_ID);
+  async delete(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('id') userId: number,
+  ) {
+    await this.gardensService.delete(id, userId);
   }
 
   // ==========================================
   // DEVICE CONTROL
   // ==========================================
 
-  /**
-   * POST /api/gardens/:id/pump/on
-   * Bật máy bơm
-   */
   @Post(':id/pump/on')
   @ApiOperation({ summary: 'Turn pump ON' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Command sent' })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Device offline or not assigned',
-  })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: 'Pump already running',
-  })
   async turnPumpOn(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('id') userId: number,
     @Body() dto: PumpControlDto,
   ) {
-    return this.gardensService.turnPumpOn(
-      id,
-      TEMP_USER_ID,
-      dto.durationSeconds,
-    );
+    return this.gardensService.turnPumpOn(id, userId, dto.durationSeconds);
   }
 
-  /**
-   * POST /api/gardens/:id/pump/off
-   * Tắt máy bơm
-   */
   @Post(':id/pump/off')
   @ApiOperation({ summary: 'Turn pump OFF' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Command sent' })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Device offline or not assigned',
-  })
-  async turnPumpOff(@Param('id', ParseIntPipe) id: number) {
-    return this.gardensService.turnPumpOff(id, TEMP_USER_ID);
+  async turnPumpOff(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('id') userId: number,
+  ) {
+    return this.gardensService.turnPumpOff(id, userId);
   }
 
-  /**
-   * POST /api/gardens/:id/led/on
-   * Bật đèn LED
-   */
   @Post(':id/led/on')
   @ApiOperation({ summary: 'Turn LED ON' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Command sent' })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Device offline or not assigned',
-  })
-  @ApiResponse({ status: HttpStatus.CONFLICT, description: 'LED already on' })
-  async turnLedOn(@Param('id', ParseIntPipe) id: number) {
-    return this.gardensService.turnLedOn(id, TEMP_USER_ID);
+  async turnLedOn(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('id') userId: number,
+  ) {
+    return this.gardensService.turnLedOn(id, userId);
   }
 
-  /**
-   * POST /api/gardens/:id/led/off
-   * Tắt đèn LED
-   */
   @Post(':id/led/off')
   @ApiOperation({ summary: 'Turn LED OFF' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Command sent' })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Device offline or not assigned',
-  })
-  async turnLedOff(@Param('id', ParseIntPipe) id: number) {
-    return this.gardensService.turnLedOff(id, TEMP_USER_ID);
+  async turnLedOff(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('id') userId: number,
+  ) {
+    return this.gardensService.turnLedOff(id, userId);
   }
 
   // ==========================================
   // STATUS
   // ==========================================
 
-  /**
-   * GET /api/gardens/:id/status
-   * Lấy trạng thái real-time của garden
-   */
   @Get(':id/status')
   @ApiOperation({ summary: 'Get garden real-time status' })
   @ApiParam({ name: 'id', description: 'Garden ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Return garden status' })
-  async getStatus(@Param('id', ParseIntPipe) id: number) {
-    return this.gardensService.getGardenStatus(id, TEMP_USER_ID);
+  async getStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('id') userId: number,
+  ) {
+    return this.gardensService.getGardenStatus(id, userId);
   }
 }

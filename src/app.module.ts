@@ -19,6 +19,12 @@ import { IrrigationModule } from './irrigation/irrigation.module';
 import { AutomationService } from './automation/automation.service';
 import { AutomationModule } from './automation/automation.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
+import { AuthService } from './auth/auth.service';
+import { AuthController } from './auth/auth.controller';
+import { AuthModule } from './auth/auth.module';
+import { UsersService } from './users/users.service';
+import { UsersController } from './users/users.controller';
+import { UsersModule } from './users/users.module';
 import mqttConfig from './config/mqtt.config';
 import databaseConfig from './config/database.config';
 
@@ -40,8 +46,10 @@ import databaseConfig from './config/database.config';
     IrrigationModule,
     AutomationModule,
     SchedulerModule,
+    AuthModule,
+    UsersModule,
   ],
-  controllers: [AppController, SensorsController, IrrigationController],
-  providers: [AppService, PlantsService, SensorsService, IrrigationService, AutomationService],
+  controllers: [AppController, SensorsController, IrrigationController, AuthController, UsersController],
+  providers: [AppService, PlantsService, SensorsService, IrrigationService, AutomationService, AuthService, UsersService],
 })
 export class AppModule {}

@@ -12,13 +12,20 @@ import {
   ApiResponse,
   ApiParam,
   ApiQuery,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { SensorsService } from './sensors.service';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { GardensService } from '../gardens/gardens.service';
 
 @ApiTags('Sensors')
+@ApiBearerAuth()
 @Controller('gardens/:gardenId/sensors')
 export class SensorsController {
-  constructor(private readonly sensorsService: SensorsService) {}
+  constructor(
+    private readonly sensorsService: SensorsService,
+    private readonly gardensService: GardensService,
+  ) {}
 
   /**
    * GET /api/gardens/:gardenId/sensors/logs
@@ -41,10 +48,14 @@ export class SensorsController {
   @ApiResponse({ status: HttpStatus.OK, description: 'Return sensor logs' })
   async getLogs(
     @Param('gardenId', ParseIntPipe) gardenId: number,
+    @CurrentUser('id') userId: number,
     @Query('from') from?: string,
     @Query('to') to?: string,
     @Query('limit') limit?: string,
   ) {
+    // Kiểm tra quyền truy cập garden
+    await this.gardensService.findById(gardenId, userId);
+
     return this.sensorsService.getLogsByGarden(gardenId, {
       from: from ? new Date(from) : undefined,
       to: to ? new Date(to) : undefined,
@@ -70,8 +81,11 @@ export class SensorsController {
   })
   async getLatest(
     @Param('gardenId', ParseIntPipe) gardenId: number,
+    @CurrentUser('id') userId: number,
     @Query('count') count?: string,
   ) {
+    await this.gardensService.findById(gardenId, userId);
+
     return this.sensorsService.getLatestLogs(
       gardenId,
       count ? parseInt(count, 10) : 10,
@@ -97,9 +111,12 @@ export class SensorsController {
   })
   async getStatistics(
     @Param('gardenId', ParseIntPipe) gardenId: number,
+    @CurrentUser('id') userId: number,
     @Query('from') from: string,
     @Query('to') to: string,
   ) {
+    await this.gardensService.findById(gardenId, userId);
+
     return this.sensorsService.getStatistics(
       gardenId,
       new Date(from),

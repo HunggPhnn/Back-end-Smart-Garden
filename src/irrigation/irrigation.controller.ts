@@ -12,13 +12,20 @@ import {
   ApiResponse,
   ApiParam,
   ApiQuery,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { IrrigationService } from './irrigation.service';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { GardensService } from '../gardens/gardens.service';
 
 @ApiTags('Irrigation')
+@ApiBearerAuth()
 @Controller('gardens/:gardenId/irrigation')
 export class IrrigationController {
-  constructor(private readonly irrigationService: IrrigationService) {}
+  constructor(
+    private readonly irrigationService: IrrigationService,
+    private readonly gardensService: GardensService,
+  ) {}
 
   /**
    * GET /api/gardens/:gardenId/irrigation/status
@@ -31,7 +38,11 @@ export class IrrigationController {
     status: HttpStatus.OK,
     description: 'Return irrigation status',
   })
-  async getStatus(@Param('gardenId', ParseIntPipe) gardenId: number) {
+  async getStatus(
+    @Param('gardenId', ParseIntPipe) gardenId: number,
+    @CurrentUser('id') userId: number,
+  ) {
+    await this.gardensService.findById(gardenId, userId);
     return this.irrigationService.getCurrentStatus(gardenId);
   }
 
@@ -56,10 +67,13 @@ export class IrrigationController {
   @ApiResponse({ status: HttpStatus.OK, description: 'Return irrigation logs' })
   async getLogs(
     @Param('gardenId', ParseIntPipe) gardenId: number,
+    @CurrentUser('id') userId: number,
     @Query('from') from?: string,
     @Query('to') to?: string,
     @Query('limit') limit?: string,
   ) {
+    await this.gardensService.findById(gardenId, userId);
+
     return this.irrigationService.getLogsByGarden(gardenId, {
       from: from ? new Date(from) : undefined,
       to: to ? new Date(to) : undefined,
@@ -86,9 +100,12 @@ export class IrrigationController {
   })
   async getStatistics(
     @Param('gardenId', ParseIntPipe) gardenId: number,
+    @CurrentUser('id') userId: number,
     @Query('from') from: string,
     @Query('to') to: string,
   ) {
+    await this.gardensService.findById(gardenId, userId);
+
     return this.irrigationService.getStatistics(
       gardenId,
       new Date(from),

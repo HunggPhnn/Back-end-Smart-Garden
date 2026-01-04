@@ -5,39 +5,42 @@ import {
   ParseIntPipe,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { DevicesService } from './devices.service';
+import { Roles } from '../common/decorators/roles.decorator';
 
-/**
- * DevicesController - API endpoints cho thiết bị
- *
- * Base path: /api/devices
- */
-@ApiTags('Devices') // Nhóm trong Swagger UI
+@ApiTags('Devices')
+@ApiBearerAuth()
 @Controller('devices')
 export class DevicesController {
   constructor(private readonly devicesService: DevicesService) {}
 
   /**
    * GET /api/devices
-   * Lấy danh sách tất cả devices
+   * Lấy danh sách tất cả devices (Admin only)
    */
   @Get()
-  @ApiOperation({ summary: 'Get all devices' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Return all devices',
-  })
+  @Roles('admin')
+  @ApiOperation({ summary: 'Get all devices (Admin only)' })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Return all devices' })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Admin only' })
   async findAll() {
     return this.devicesService.findAll();
   }
 
   /**
    * GET /api/devices/:id
-   * Lấy thông tin device theo ID
+   * Lấy thông tin device theo ID (Admin only)
    */
   @Get(':id')
-  @ApiOperation({ summary: 'Get device by ID' })
+  @Roles('admin')
+  @ApiOperation({ summary: 'Get device by ID (Admin only)' })
   @ApiParam({ name: 'id', description: 'Device ID', type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -53,10 +56,11 @@ export class DevicesController {
 
   /**
    * GET /api/devices/code/:deviceCode
-   * Lấy thông tin device theo device code (ESP32_xxx)
+   * Lấy thông tin device theo device code (Admin only)
    */
   @Get('code/:deviceCode')
-  @ApiOperation({ summary: 'Get device by device code' })
+  @Roles('admin')
+  @ApiOperation({ summary: 'Get device by device code (Admin only)' })
   @ApiParam({
     name: 'deviceCode',
     description: 'Device code (e.g., ESP32_001)',
@@ -76,10 +80,11 @@ export class DevicesController {
 
   /**
    * GET /api/devices/:id/status
-   * Kiểm tra trạng thái online/offline của device
+   * Kiểm tra trạng thái online/offline của device (Admin only)
    */
   @Get(':id/status')
-  @ApiOperation({ summary: 'Check device online status' })
+  @Roles('admin')
+  @ApiOperation({ summary: 'Check device online status (Admin only)' })
   @ApiParam({ name: 'id', description: 'Device ID', type: Number })
   @ApiResponse({
     status: HttpStatus.OK,

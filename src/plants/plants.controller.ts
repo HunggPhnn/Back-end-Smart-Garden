@@ -17,13 +17,15 @@ import {
   ApiResponse,
   ApiParam,
   ApiQuery,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { PlantsService } from './plants.service';
 import { CreatePlantDto } from './dto/create-plant.dto';
 import { UpdatePlantDto } from './dto/update-plant.dto';
-
-// Tạm thời hardcode admin ID (Phase 5 sẽ lấy từ JWT)
-const TEMP_ADMIN_ID = 2;
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
+import { Public } from '../common/decorators/public.decorator';
+import { CurrentUserData } from '../common/types/auth.types';
 
 @ApiTags('Plants')
 @Controller('plants')
@@ -35,21 +37,25 @@ export class PlantsController {
    * Tạo plant mới (Admin only)
    */
   @Post()
+  @Roles('admin')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new plant (Admin only)' })
   @ApiResponse({ status: HttpStatus.CREATED, description: 'Plant created' })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Admin only' })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
-    description: 'Plant name already exists',
+    description: 'Plant name exists',
   })
-  async create(@Body() dto: CreatePlantDto) {
-    return this.plantsService.create(dto, TEMP_ADMIN_ID);
+  async create(@Body() dto: CreatePlantDto, @CurrentUser('id') userId: number) {
+    return this.plantsService.create(dto, userId);
   }
 
   /**
    * GET /api/plants
-   * Lấy tất cả plants
+   * Lấy tất cả plants (Public - không cần auth)
    */
   @Get()
+  @Public()
   @ApiOperation({ summary: 'Get all plants' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Return all plants' })
   async findAll() {
@@ -58,9 +64,10 @@ export class PlantsController {
 
   /**
    * GET /api/plants/search? q=keyword
-   * Tìm kiếm plants
+   * Tìm kiếm plants (Public)
    */
   @Get('search')
+  @Public()
   @ApiOperation({ summary: 'Search plants by name or description' })
   @ApiQuery({ name: 'q', description: 'Search query', required: true })
   @ApiResponse({ status: HttpStatus.OK, description: 'Return matching plants' })
@@ -70,9 +77,10 @@ export class PlantsController {
 
   /**
    * GET /api/plants/:id
-   * Lấy plant theo ID
+   * Lấy plant theo ID (Public)
    */
   @Get(':id')
+  @Public()
   @ApiOperation({ summary: 'Get plant by ID' })
   @ApiParam({ name: 'id', description: 'Plant ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Return plant' })
@@ -82,14 +90,16 @@ export class PlantsController {
   }
 
   /**
-   * PUT /api/plants/: id
+   * PUT /api/plants/:id
    * Cập nhật plant (Admin only)
    */
   @Put(':id')
+  @Roles('admin')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Update plant (Admin only)' })
   @ApiParam({ name: 'id', description: 'Plant ID' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Plant updated' })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Plant not found' })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Admin only' })
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePlantDto,
@@ -98,15 +108,17 @@ export class PlantsController {
   }
 
   /**
-   * DELETE /api/plants/:id
+   * DELETE /api/plants/: id
    * Xóa plant (Admin only)
    */
   @Delete(':id')
+  @Roles('admin')
+  @ApiBearerAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete plant (Admin only)' })
   @ApiParam({ name: 'id', description: 'Plant ID' })
   @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Plant deleted' })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Plant not found' })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Admin only' })
   @ApiResponse({ status: HttpStatus.CONFLICT, description: 'Plant is in use' })
   async delete(@Param('id', ParseIntPipe) id: number) {
     await this.plantsService.delete(id);
