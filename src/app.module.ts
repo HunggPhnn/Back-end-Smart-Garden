@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { MqttModule } from './mqtt/mqtt.module';
@@ -25,15 +26,17 @@ import { AuthModule } from './auth/auth.module';
 import { UsersService } from './users/users.service';
 import { UsersController } from './users/users.controller';
 import { UsersModule } from './users/users.module';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import mqttConfig from './config/mqtt.config';
 import databaseConfig from './config/database.config';
+import jwtConfig from './config/jwt.config';
 
 @Module({
   imports: [
     // Load config đầu tiên
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [mqttConfig, databaseConfig],
+      load: [mqttConfig, databaseConfig, jwtConfig],
     }),
     PrismaModule,
     MqttModule,
@@ -49,7 +52,26 @@ import databaseConfig from './config/database.config';
     AuthModule,
     UsersModule,
   ],
-  controllers: [AppController, SensorsController, IrrigationController, AuthController, UsersController],
-  providers: [AppService, PlantsService, SensorsService, IrrigationService, AutomationService, AuthService, UsersService],
+  controllers: [
+    AppController,
+    SensorsController,
+    IrrigationController,
+    AuthController,
+    UsersController,
+  ],
+  providers: [
+    AppService,
+    PlantsService,
+    SensorsService,
+    IrrigationService,
+    AutomationService,
+    AuthService,
+    UsersService,
+    // Global JWT Guard - tất cả routes đều yêu cầu auth trừ @Public()
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+  ],
 })
 export class AppModule {}

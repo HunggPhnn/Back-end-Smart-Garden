@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
@@ -7,17 +7,25 @@ import { JwtPayload, CurrentUserData } from '../../common/types/auth.types';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
+  private readonly logger = new Logger(JwtStrategy.name);
+
   constructor(
     private configService: ConfigService,
     private prisma: PrismaService,
   ) {
+    const secret =
+      configService.get<string>('jwt.accessSecret') ||
+      'default-secret-change-me';
+
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey:
-        configService.get<string>('jwt.accessSecret') ||
-        'default-secret-change-me',
+      secretOrKey: secret,
     });
+
+    this.logger.log(
+      `JwtStrategy initialized with secret: ${secret.substring(0, 10)}...`,
+    );
   }
 
   /**
@@ -25,6 +33,8 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
    * Data này sẽ được attach vào request.user
    */
   async validate(payload: JwtPayload): Promise<CurrentUserData> {
+    this.logger.log(`Validating JWT payload: ${JSON.stringify(payload)}`);
+
     // Kiểm tra token type
     if (payload.type !== 'access') {
       throw new UnauthorizedException('Invalid token type');
@@ -40,11 +50,14 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException('User not found');
     }
 
-    return {
+    const userData: CurrentUserData = {
       id: user.id,
       username: user.username,
       email: user.email,
       role: user.role.roleName,
     };
+
+    this.logger.log(`User validated: ${JSON.stringify(userData)}`);
+    return userData;
   }
 }

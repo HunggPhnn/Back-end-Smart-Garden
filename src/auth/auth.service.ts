@@ -20,7 +20,7 @@ import { RoleName } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
-  private readonly logger = new Logger(AuthService. name);
+  private readonly logger = new Logger(AuthService.name);
   private readonly SALT_ROUNDS = 10;
 
   constructor(
@@ -52,7 +52,7 @@ export class AuthService {
     }
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(dto. password, this.SALT_ROUNDS);
+    const hashedPassword = await bcrypt.hash(dto.password, this.SALT_ROUNDS);
 
     // Lấy role "user"
     const userRole = await this.prisma.role.findUnique({
@@ -60,13 +60,15 @@ export class AuthService {
     });
 
     if (!userRole) {
-      throw new BadRequestException('User role not found.  Please seed the database.');
+      throw new BadRequestException(
+        'User role not found.  Please seed the database.',
+      );
     }
 
     // Tạo user
-    const user = await this. prisma.user.create({
+    const user = await this.prisma.user.create({
       data: {
-        username:  dto.username,
+        username: dto.username,
         email: dto.email,
         password: hashedPassword,
         roleId: userRole.id,
@@ -87,10 +89,10 @@ export class AuthService {
 
     return {
       user: {
-        id: user. id,
-        username: user. username,
-        email: user. email,
-        role: user. role.roleName,
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        role: user.role.roleName,
       },
       tokens,
     };
@@ -121,15 +123,15 @@ export class AuthService {
 
     // Generate tokens
     const tokens = await this.generateTokens({
-      sub: user. id,
-      username: user. username,
-      email: user. email,
-      role: user. role.roleName,
+      sub: user.id,
+      username: user.username,
+      email: user.email,
+      role: user.role.roleName,
       type: 'access',
     });
 
     return {
-      user:  {
+      user: {
         id: user.id,
         username: user.username,
         email: user.email,
@@ -155,7 +157,7 @@ export class AuthService {
 
       // Kiểm tra user còn tồn tại
       const user = await this.prisma.user.findUnique({
-        where: { id: payload. sub },
+        where: { id: payload.sub },
         include: { role: true },
       });
 
@@ -238,7 +240,7 @@ export class AuthService {
         return value * 60 * 60;
       case 'd':
         return value * 60 * 60 * 24;
-      default: 
+      default:
         return 900;
     }
   }
@@ -247,7 +249,7 @@ export class AuthService {
    * Hash password (utility method)
    */
   async hashPassword(password: string): Promise<string> {
-    return bcrypt.hash(password, this. SALT_ROUNDS);
+    return bcrypt.hash(password, this.SALT_ROUNDS);
   }
 
   /**

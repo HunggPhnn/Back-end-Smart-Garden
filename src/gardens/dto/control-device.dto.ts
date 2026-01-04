@@ -2,11 +2,13 @@ import { IsNumber, IsOptional, Min, Max } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
- * DTO cho API bật pump với thời gian
+ * DTO điều khiển máy bơm
+ * Cho phép bật máy bơm với thời gian tự động tắt
  */
 export class PumpControlDto {
   @ApiPropertyOptional({
-    description: 'Duration in seconds',
+    description:
+      'Thời gian bơm (giây). Sau thời gian này máy bơm sẽ tự động tắt',
     example: 60,
     minimum: 1,
     maximum: 3600,

@@ -11,10 +11,15 @@ import {
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IrrigationMode } from '@prisma/client';
 
+/**
+ * DTO cập nhật thông tin vườn
+ * Bao gồm cài đặt tưới tự động, đèn và cảnh báo
+ */
 export class UpdateGardenDto extends PartialType(CreateGardenDto) {
   @ApiPropertyOptional({
     enum: IrrigationMode,
-    description: 'Irrigation mode',
+    description:
+      'Chế độ tưới (manual: thủ công, auto: tự động theo độ ẩm, scheduled: theo lịch)',
     example: 'auto',
   })
   @IsOptional()
@@ -23,7 +28,7 @@ export class UpdateGardenDto extends PartialType(CreateGardenDto) {
 
   @ApiPropertyOptional({
     description:
-      'Auto irrigation threshold (%) - triggers when soil moisture drops below',
+      'Ngưỡng độ ẩm đất tự động tưới (%) - tưới khi độ ẩm đất xuống dưới mức này',
     example: 30,
     minimum: 0,
     maximum: 100,
@@ -35,7 +40,7 @@ export class UpdateGardenDto extends PartialType(CreateGardenDto) {
   autoIrrigationThreshold?: number;
 
   @ApiPropertyOptional({
-    description: 'Auto irrigation duration (seconds)',
+    description: 'Thời gian tưới tự động (giây)',
     example: 60,
     minimum: 10,
     maximum: 600,
@@ -47,7 +52,7 @@ export class UpdateGardenDto extends PartialType(CreateGardenDto) {
   autoIrrigationDuration?: number;
 
   @ApiPropertyOptional({
-    description: 'Periodic irrigation interval (hours)',
+    description: 'Chu kỳ tưới định kỳ (giờ)',
     example: 24,
     minimum: 1,
     maximum: 168,
@@ -59,7 +64,7 @@ export class UpdateGardenDto extends PartialType(CreateGardenDto) {
   periodicIntervalHours?: number;
 
   @ApiPropertyOptional({
-    description: 'Auto LED mode - turn on LED when dark',
+    description: 'Chế độ đèn tự động - bật đèn khi trời tối',
     example: true,
   })
   @IsOptional()
@@ -67,7 +72,7 @@ export class UpdateGardenDto extends PartialType(CreateGardenDto) {
   ledAutoMode?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Alert min temperature (°C)',
+    description: 'Nhiệt độ cảnh báo tối thiểu (°C)',
     example: 15,
   })
   @IsOptional()
@@ -75,7 +80,7 @@ export class UpdateGardenDto extends PartialType(CreateGardenDto) {
   alertMinTemperature?: number;
 
   @ApiPropertyOptional({
-    description: 'Alert max temperature (°C)',
+    description: 'Nhiệt độ cảnh báo tối đa (°C)',
     example: 35,
   })
   @IsOptional()
@@ -83,7 +88,7 @@ export class UpdateGardenDto extends PartialType(CreateGardenDto) {
   alertMaxTemperature?: number;
 
   @ApiPropertyOptional({
-    description: 'Alert min soil moisture (%)',
+    description: 'Độ ẩm đất cảnh báo tối thiểu (%)',
     example: 20,
   })
   @IsOptional()

@@ -20,7 +20,11 @@ import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { CurrentUserData } from '../common/types/auth.types';
 
-@ApiTags('Auth')
+/**
+ * AuthController - Quản lý xác thực người dùng
+ * Bao gồm: Đăng ký, Đăng nhập, Refresh token, Thông tin user
+ */
+@ApiTags('Xác thực (Auth)')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -31,15 +35,22 @@ export class AuthController {
    */
   @Public()
   @Post('register')
-  @ApiOperation({ summary: 'Register a new user account' })
+  @ApiOperation({
+    summary: 'Đăng ký tài khoản mới',
+    description: 'Tạo tài khoản người dùng mới với username, email và password',
+  })
   @ApiResponse({
     status: HttpStatus.CREATED,
-    description: 'User registered successfully',
+    description: 'Đăng ký thành công, trả về thông tin user và tokens',
     type: AuthResponseDto,
   })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
-    description: 'Email or username already exists',
+    description: 'Email hoặc username đã tồn tại trong hệ thống',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Dữ liệu không hợp lệ (thiếu field, sai format)',
   })
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
@@ -47,20 +58,24 @@ export class AuthController {
 
   /**
    * POST /api/auth/login
-   * Đăng nhập
+   * Đăng nhập vào hệ thống
    */
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Login with email and password' })
+  @ApiOperation({
+    summary: 'Đăng nhập',
+    description:
+      'Xác thực người dùng bằng email và password, trả về access token và refresh token',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Login successful',
+    description: 'Đăng nhập thành công',
     type: AuthResponseDto,
   })
   @ApiResponse({
     status: HttpStatus.UNAUTHORIZED,
-    description: 'Invalid credentials',
+    description: 'Email hoặc mật khẩu không đúng',
   })
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
@@ -68,19 +83,23 @@ export class AuthController {
 
   /**
    * POST /api/auth/refresh
-   * Refresh access token
+   * Làm mới access token
    */
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Refresh access token using refresh token' })
+  @ApiOperation({
+    summary: 'Làm mới Access Token',
+    description:
+      'Sử dụng refresh token để lấy cặp tokens mới khi access token hết hạn',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Tokens refreshed successfully',
+    description: 'Làm mới token thành công, trả về cặp tokens mới',
   })
   @ApiResponse({
     status: HttpStatus.UNAUTHORIZED,
-    description: 'Invalid or expired refresh token',
+    description: 'Refresh token không hợp lệ hoặc đã hết hạn',
   })
   async refreshToken(@Body() dto: RefreshTokenDto) {
     return this.authService.refreshToken(dto.refreshToken);
@@ -92,14 +111,18 @@ export class AuthController {
    */
   @Get('me')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get current user info' })
+  @ApiOperation({
+    summary: 'Lấy thông tin người dùng hiện tại',
+    description:
+      'Trả về thông tin của user đang đăng nhập (yêu cầu access token)',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Return current user info',
+    description: 'Trả về thông tin user: id, username, email, role',
   })
   @ApiResponse({
     status: HttpStatus.UNAUTHORIZED,
-    description: 'Not authenticated',
+    description: 'Chưa đăng nhập hoặc token không hợp lệ',
   })
   async getCurrentUser(@CurrentUser() user: CurrentUserData) {
     return user;

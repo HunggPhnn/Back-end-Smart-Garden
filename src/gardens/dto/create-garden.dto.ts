@@ -11,9 +11,12 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IrrigationMode } from '@prisma/client';
 
+/**
+ * DTO tạo vườn mới
+ */
 export class CreateGardenDto {
   @ApiProperty({
-    description: 'Garden name',
+    description: 'Tên vườn',
     example: 'Vườn rau sân thượng',
     minLength: 2,
     maxLength: 100,
@@ -24,7 +27,7 @@ export class CreateGardenDto {
   gardenName: string;
 
   @ApiPropertyOptional({
-    description: 'Garden description',
+    description: 'Mô tả vườn',
     example: 'Vườn rau organic trên sân thượng tầng 5',
   })
   @IsOptional()
@@ -33,7 +36,7 @@ export class CreateGardenDto {
   description?: string;
 
   @ApiPropertyOptional({
-    description: 'Device code of ESP32',
+    description: 'Mã thiết bị ESP32 liên kết',
     example: 'ESP32_001',
   })
   @IsOptional()
@@ -41,7 +44,7 @@ export class CreateGardenDto {
   deviceCode?: string;
 
   @ApiPropertyOptional({
-    description: 'Plant type ID',
+    description: 'ID loại cây trồng',
     example: 1,
   })
   @IsOptional()
@@ -51,7 +54,8 @@ export class CreateGardenDto {
   @ApiPropertyOptional({
     enum: IrrigationMode,
     default: 'manual',
-    description: 'Irrigation mode',
+    description:
+      'Chế độ tưới (manual: thủ công, auto: tự động, scheduled: theo lịch)',
   })
   @IsOptional()
   @IsEnum(IrrigationMode)

@@ -7,9 +7,12 @@ import {
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
+/**
+ * DTO đăng ký tài khoản mới
+ */
 export class RegisterDto {
   @ApiProperty({
-    description: 'Username',
+    description: 'Tên đăng nhập (chỉ chứa chữ cái, số và dấu gạch dưới)',
     example: 'johndoe',
     minLength: 3,
     maxLength: 50,
@@ -18,12 +21,12 @@ export class RegisterDto {
   @MinLength(3)
   @MaxLength(50)
   @Matches(/^[a-zA-Z0-9_]+$/, {
-    message: 'Username can only contain letters, numbers, and underscores',
+    message: 'Tên đăng nhập chỉ được chứa chữ cái, số và dấu gạch dưới',
   })
   username: string;
 
   @ApiProperty({
-    description: 'Email address',
+    description: 'Địa chỉ email',
     example: 'john@example.com',
   })
   @IsEmail()
@@ -31,7 +34,7 @@ export class RegisterDto {
   email: string;
 
   @ApiProperty({
-    description: 'Password (min 6 characters)',
+    description: 'Mật khẩu (tối thiểu 6 ký tự)',
     example: 'password123',
     minLength: 6,
   })

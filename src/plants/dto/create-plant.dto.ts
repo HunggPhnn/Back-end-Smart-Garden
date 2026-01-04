@@ -9,9 +9,13 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+/**
+ * DTO tạo loại cây trồng mới
+ * Bao gồm các thông số môi trường lý tưởng để chăm sóc
+ */
 export class CreatePlantDto {
   @ApiProperty({
-    description: 'Plant name',
+    description: 'Tên cây trồng',
     example: 'Cà chua',
     minLength: 2,
     maxLength: 100,
@@ -22,7 +26,7 @@ export class CreatePlantDto {
   name: string;
 
   @ApiPropertyOptional({
-    description: 'Plant description',
+    description: 'Mô tả về cây trồng và cách chăm sóc',
     example: 'Cây cà chua thích hợp trồng trong điều kiện ấm áp',
   })
   @IsOptional()
@@ -31,7 +35,7 @@ export class CreatePlantDto {
   description?: string;
 
   @ApiPropertyOptional({
-    description: 'Minimum temperature (°C)',
+    description: 'Nhiệt độ tối thiểu (°C)',
     example: 18,
     default: 15,
   })
@@ -42,7 +46,7 @@ export class CreatePlantDto {
   minTemperature?: number;
 
   @ApiPropertyOptional({
-    description: 'Maximum temperature (°C)',
+    description: 'Nhiệt độ tối đa (°C)',
     example: 32,
     default: 35,
   })
@@ -53,7 +57,7 @@ export class CreatePlantDto {
   maxTemperature?: number;
 
   @ApiPropertyOptional({
-    description: 'Minimum air humidity (%)',
+    description: 'Độ ẩm không khí tối thiểu (%)',
     example: 50,
     default: 40,
   })
@@ -64,7 +68,7 @@ export class CreatePlantDto {
   minAirHumidity?: number;
 
   @ApiPropertyOptional({
-    description: 'Maximum air humidity (%)',
+    description: 'Độ ẩm không khí tối đa (%)',
     example: 80,
     default: 80,
   })
@@ -75,7 +79,7 @@ export class CreatePlantDto {
   maxAirHumidity?: number;
 
   @ApiPropertyOptional({
-    description: 'Minimum soil moisture (%)',
+    description: 'Độ ẩm đất tối thiểu (%)',
     example: 40,
     default: 30,
   })
@@ -86,7 +90,7 @@ export class CreatePlantDto {
   minSoilMoisture?: number;
 
   @ApiPropertyOptional({
-    description: 'Maximum soil moisture (%)',
+    description: 'Độ ẩm đất tối đa (%)',
     example: 70,
     default: 70,
   })

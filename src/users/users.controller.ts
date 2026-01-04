@@ -29,23 +29,33 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { CurrentUserData } from '../common/types/auth.types';
 
-@ApiTags('Users')
+/**
+ * UsersController - Quản lý người dùng
+ * Bao gồm: Profile cá nhân, quản lý users (Admin)
+ */
+@ApiTags('Người dùng (Users)')
 @ApiBearerAuth()
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   // ==========================================
-  // USER ROUTES (Authenticated users)
+  // NGƯỜI DÙNG - QUẢN LÝ PROFILE CÁ NHÂN
   // ==========================================
 
   /**
    * GET /api/users/profile
-   * Lấy profile của user hiện tại
+   * Lấy profile của user đang đăng nhập
    */
   @Get('profile')
-  @ApiOperation({ summary: 'Get current user profile' })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Return user profile' })
+  @ApiOperation({
+    summary: 'Lấy profile cá nhân',
+    description: 'Trả về thông tin chi tiết của người dùng đang đăng nhập',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Trả về thông tin profile',
+  })
   async getProfile(@CurrentUser() user: CurrentUserData) {
     return this.usersService.findById(user.id);
   }
@@ -55,8 +65,18 @@ export class UsersController {
    * Cập nhật profile
    */
   @Put('profile')
-  @ApiOperation({ summary: 'Update current user profile' })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Profile updated' })
+  @ApiOperation({
+    summary: 'Cập nhật profile',
+    description: 'Cập nhật thông tin cá nhân: username, email',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Cập nhật profile thành công',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'Email hoặc username đã tồn tại',
+  })
   async updateProfile(
     @CurrentUser() user: CurrentUserData,
     @Body() dto: UpdateUserDto,
@@ -70,11 +90,17 @@ export class UsersController {
    */
   @Post('change-password')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Change password' })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Password changed' })
+  @ApiOperation({
+    summary: 'Đổi mật khẩu',
+    description: 'Thay đổi mật khẩu tài khoản, cần nhập mật khẩu hiện tại',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Đổi mật khẩu thành công',
+  })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: 'Current password incorrect',
+    description: 'Mật khẩu hiện tại không đúng',
   })
   async changePassword(
     @CurrentUser() user: CurrentUserData,
@@ -84,45 +110,68 @@ export class UsersController {
   }
 
   // ==========================================
-  // ADMIN ROUTES
+  // ADMIN - QUẢN LÝ NGƯỜI DÙNG
   // ==========================================
 
   /**
    * GET /api/users
-   * Lấy danh sách tất cả users (Admin only)
+   * Lấy danh sách tất cả users
    */
   @Get()
   @Roles('admin')
-  @ApiOperation({ summary: 'Get all users (Admin only)' })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Return all users' })
-  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Admin only' })
+  @ApiOperation({
+    summary: 'Lấy danh sách người dùng',
+    description:
+      'Trả về danh sách tất cả người dùng trong hệ thống (chỉ Admin)',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Trả về danh sách users',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Không có quyền truy cập',
+  })
   async findAll() {
     return this.usersService.findAll();
   }
 
   /**
    * GET /api/users/statistics
-   * Lấy thống kê users (Admin only)
+   * Lấy thống kê users
    */
   @Get('statistics')
   @Roles('admin')
-  @ApiOperation({ summary: 'Get user statistics (Admin only)' })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Return statistics' })
+  @ApiOperation({
+    summary: 'Thống kê người dùng',
+    description:
+      'Trả về số liệu thống kê: tổng users, phân bố theo role, users mới',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Trả về dữ liệu thống kê',
+  })
   async getStatistics() {
     return this.usersService.getStatistics();
   }
 
   /**
    * POST /api/users
-   * Tạo user mới (Admin only)
+   * Tạo user mới
    */
   @Post()
   @Roles('admin')
-  @ApiOperation({ summary: 'Create a new user (Admin only)' })
-  @ApiResponse({ status: HttpStatus.CREATED, description: 'User created' })
+  @ApiOperation({
+    summary: 'Tạo người dùng mới',
+    description: 'Admin tạo tài khoản người dùng mới, có thể gán role',
+  })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Tạo user thành công',
+  })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
-    description: 'Email/username exists',
+    description: 'Email hoặc username đã tồn tại',
   })
   async create(@Body() dto: CreateUserDto) {
     return this.usersService.create(dto);
@@ -130,27 +179,42 @@ export class UsersController {
 
   /**
    * GET /api/users/:id
-   * Lấy user theo ID (Admin only)
+   * Lấy thông tin user theo ID
    */
   @Get(':id')
   @Roles('admin')
-  @ApiOperation({ summary: 'Get user by ID (Admin only)' })
-  @ApiParam({ name: 'id', description: 'User ID' })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Return user' })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'User not found' })
+  @ApiOperation({
+    summary: 'Lấy thông tin người dùng',
+    description: 'Trả về chi tiết người dùng theo ID (chỉ Admin)',
+  })
+  @ApiParam({ name: 'id', description: 'ID của người dùng', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Trả về thông tin user',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Không tìm thấy người dùng',
+  })
   async findById(@Param('id', ParseIntPipe) id: number) {
     return this.usersService.findById(id);
   }
 
   /**
    * PUT /api/users/:id
-   * Cập nhật user (Admin only)
+   * Cập nhật thông tin user
    */
   @Put(':id')
   @Roles('admin')
-  @ApiOperation({ summary: 'Update user (Admin only)' })
-  @ApiParam({ name: 'id', description: 'User ID' })
-  @ApiResponse({ status: HttpStatus.OK, description: 'User updated' })
+  @ApiOperation({
+    summary: 'Cập nhật người dùng',
+    description: 'Admin cập nhật thông tin, role của người dùng',
+  })
+  @ApiParam({ name: 'id', description: 'ID của người dùng', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Cập nhật thành công',
+  })
   async adminUpdateUser(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: AdminUpdateUserDto,
@@ -160,17 +224,24 @@ export class UsersController {
 
   /**
    * DELETE /api/users/:id
-   * Xóa user (Admin only)
+   * Xóa user
    */
   @Delete(':id')
   @Roles('admin')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete user (Admin only)' })
-  @ApiParam({ name: 'id', description: 'User ID' })
-  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'User deleted' })
+  @ApiOperation({
+    summary: 'Xóa người dùng',
+    description:
+      'Xóa tài khoản người dùng khỏi hệ thống (không thể xóa chính mình)',
+  })
+  @ApiParam({ name: 'id', description: 'ID của người dùng', type: Number })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: 'Xóa thành công',
+  })
   @ApiResponse({
     status: HttpStatus.FORBIDDEN,
-    description: 'Cannot delete self',
+    description: 'Không thể xóa chính mình',
   })
   async delete(
     @Param('id', ParseIntPipe) id: number,

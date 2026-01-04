@@ -18,7 +18,11 @@ import { IrrigationService } from './irrigation.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { GardensService } from '../gardens/gardens.service';
 
-@ApiTags('Irrigation')
+/**
+ * IrrigationController - Quản lý tưới tiêu
+ * Bao gồm: Trạng thái tưới, lịch sử tưới, thống kê
+ */
+@ApiTags('Tưới tiêu (Irrigation)')
 @ApiBearerAuth()
 @Controller('gardens/:gardenId/irrigation')
 export class IrrigationController {
@@ -32,11 +36,19 @@ export class IrrigationController {
    * Lấy trạng thái tưới hiện tại
    */
   @Get('status')
-  @ApiOperation({ summary: 'Get current irrigation status' })
-  @ApiParam({ name: 'gardenId', description: 'Garden ID' })
+  @ApiOperation({
+    summary: 'Lấy trạng thái tưới tiêu',
+    description:
+      'Trả về trạng thái hiện tại của hệ thống tưới (bật/tắt, tự động/thủ công)',
+  })
+  @ApiParam({
+    name: 'gardenId',
+    description: 'ID của vườn',
+    type: Number,
+  })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Return irrigation status',
+    description: 'Trả về trạng thái tưới tiêu',
   })
   async getStatus(
     @Param('gardenId', ParseIntPipe) gardenId: number,
@@ -51,20 +63,37 @@ export class IrrigationController {
    * Lấy lịch sử tưới
    */
   @Get('logs')
-  @ApiOperation({ summary: 'Get irrigation logs for a garden' })
-  @ApiParam({ name: 'gardenId', description: 'Garden ID' })
+  @ApiOperation({
+    summary: 'Lấy lịch sử tưới tiêu',
+    description: 'Trả về lịch sử các lần tưới của vườn theo khoảng thời gian',
+  })
+  @ApiParam({
+    name: 'gardenId',
+    description: 'ID của vườn',
+    type: Number,
+  })
   @ApiQuery({
     name: 'from',
     required: false,
-    description: 'Start date (ISO 8601)',
+    description: 'Thời gian bắt đầu (ISO 8601)',
+    example: '2024-01-01T00:00:00Z',
   })
-  @ApiQuery({ name: 'to', required: false, description: 'End date (ISO 8601)' })
+  @ApiQuery({
+    name: 'to',
+    required: false,
+    description: 'Thời gian kết thúc (ISO 8601)',
+    example: '2024-01-31T23:59:59Z',
+  })
   @ApiQuery({
     name: 'limit',
     required: false,
-    description: 'Max records (default: 100)',
+    description: 'Số lượng bản ghi tối đa (mặc định: 100)',
+    example: 50,
   })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Return irrigation logs' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Trả về lịch sử tưới tiêu',
+  })
   async getLogs(
     @Param('gardenId', ParseIntPipe) gardenId: number,
     @CurrentUser('id') userId: number,
@@ -86,17 +115,31 @@ export class IrrigationController {
    * Lấy thống kê tưới
    */
   @Get('statistics')
-  @ApiOperation({ summary: 'Get irrigation statistics' })
-  @ApiParam({ name: 'gardenId', description: 'Garden ID' })
+  @ApiOperation({
+    summary: 'Thống kê tưới tiêu',
+    description:
+      'Trả về thống kê: tổng lượng nước, số lần tưới, thời gian tưới theo khoảng thời gian',
+  })
+  @ApiParam({
+    name: 'gardenId',
+    description: 'ID của vườn',
+    type: Number,
+  })
   @ApiQuery({
     name: 'from',
     required: true,
-    description: 'Start date (ISO 8601)',
+    description: 'Thời gian bắt đầu (ISO 8601)',
+    example: '2024-01-01T00:00:00Z',
   })
-  @ApiQuery({ name: 'to', required: true, description: 'End date (ISO 8601)' })
+  @ApiQuery({
+    name: 'to',
+    required: true,
+    description: 'Thời gian kết thúc (ISO 8601)',
+    example: '2024-01-31T23:59:59Z',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Return irrigation statistics',
+    description: 'Trả về dữ liệu thống kê tưới tiêu',
   })
   async getStatistics(
     @Param('gardenId', ParseIntPipe) gardenId: number,

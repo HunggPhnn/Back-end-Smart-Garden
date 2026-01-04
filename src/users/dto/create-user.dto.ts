@@ -10,21 +10,24 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { RoleName } from '@prisma/client';
 
+/**
+ * DTO tạo người dùng mới (Admin)
+ */
 export class CreateUserDto {
   @ApiProperty({
-    description: 'Username',
+    description: 'Tên đăng nhập (chỉ chứa chữ cái, số và dấu gạch dưới)',
     example: 'johndoe',
   })
   @IsString()
   @MinLength(3)
   @MaxLength(50)
   @Matches(/^[a-zA-Z0-9_]+$/, {
-    message: 'Username can only contain letters, numbers, and underscores',
+    message: 'Tên đăng nhập chỉ được chứa chữ cái, số và dấu gạch dưới',
   })
   username: string;
 
   @ApiProperty({
-    description: 'Email address',
+    description: 'Địa chỉ email',
     example: 'john@example.com',
   })
   @IsEmail()
@@ -32,7 +35,7 @@ export class CreateUserDto {
   email: string;
 
   @ApiProperty({
-    description: 'Password',
+    description: 'Mật khẩu (tối thiểu 6 ký tự)',
     example: 'password123',
   })
   @IsString()
@@ -41,7 +44,7 @@ export class CreateUserDto {
   password: string;
 
   @ApiPropertyOptional({
-    description: 'User role (admin only)',
+    description: 'Vai trò người dùng (chỉ Admin được gán)',
     enum: RoleName,
     default: 'user',
   })

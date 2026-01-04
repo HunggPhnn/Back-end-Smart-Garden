@@ -13,19 +13,20 @@ import type {
 } from '../../common/types/mqtt-payload.types';
 
 /**
- * DTO để tạo lệnh điều khiển
+ * DTO tạo lệnh điều khiển thiết bị
  */
 export class CreateCommandDto {
   @ApiProperty({
     enum: ['pump_on', 'pump_off', 'led_on', 'led_off'],
-    description: 'Action to perform',
+    description:
+      'Hành động điều khiển (pump_on: bật bơm, pump_off: tắt bơm, led_on: bật đèn, led_off: tắt đèn)',
     example: 'pump_on',
   })
   @IsEnum(['pump_on', 'pump_off', 'led_on', 'led_off'])
   action: DeviceAction;
 
   @ApiPropertyOptional({
-    description: 'Duration in seconds (for pump_on)',
+    description: 'Thời gian chạy (giây) - chỉ áp dụng cho pump_on',
     example: 60,
     minimum: 1,
     maximum: 3600,
@@ -38,27 +39,36 @@ export class CreateCommandDto {
 }
 
 /**
- * Response khi gửi lệnh
+ * DTO response khi gửi lệnh
  */
 export class CommandResponseDto {
-  @ApiProperty({ example: 'cmd_abc123' })
+  @ApiProperty({ example: 'cmd_abc123', description: 'Mã lệnh duy nhất' })
   commandId: string;
 
-  @ApiProperty({ example: 'pump_on' })
+  @ApiProperty({ example: 'pump_on', description: 'Hành động đã gửi' })
   action: DeviceAction;
 
-  @ApiProperty({ example: 'pending' })
+  @ApiProperty({
+    example: 'pending',
+    description: 'Trạng thái lệnh (pending/acked/completed/failed/timeout)',
+  })
   status: CommandStatus;
 
-  @ApiProperty({ example: '2026-01-02T10:00:00.000Z' })
+  @ApiProperty({
+    example: '2026-01-02T10:00:00.000Z',
+    description: 'Thời gian gửi lệnh',
+  })
   sentAt: string;
 
-  @ApiPropertyOptional({ example: 'Command sent successfully' })
+  @ApiPropertyOptional({
+    example: 'Lệnh đã được gửi thành công',
+    description: 'Thông báo',
+  })
   message?: string;
 }
 
 /**
- * Lưu trữ thông tin command đang pending
+ * Lưu trữ thông tin command đang chờ xử lý
  */
 export interface PendingCommand {
   commandId: string;

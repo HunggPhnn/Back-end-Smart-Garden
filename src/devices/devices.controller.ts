@@ -15,7 +15,11 @@ import {
 import { DevicesService } from './devices.service';
 import { Roles } from '../common/decorators/roles.decorator';
 
-@ApiTags('Devices')
+/**
+ * DevicesController - Quản lý thiết bị ESP32
+ * Chỉ Admin mới có quyền truy cập
+ */
+@ApiTags('Thiết bị (Devices)')
 @ApiBearerAuth()
 @Controller('devices')
 export class DevicesController {
@@ -23,32 +27,45 @@ export class DevicesController {
 
   /**
    * GET /api/devices
-   * Lấy danh sách tất cả devices (Admin only)
+   * Lấy danh sách tất cả devices
    */
   @Get()
   @Roles('admin')
-  @ApiOperation({ summary: 'Get all devices (Admin only)' })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Return all devices' })
-  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Admin only' })
+  @ApiOperation({
+    summary: 'Lấy danh sách tất cả thiết bị',
+    description:
+      'Trả về danh sách tất cả thiết bị ESP32 trong hệ thống (chỉ Admin)',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Trả về danh sách thiết bị',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Không có quyền truy cập (yêu cầu quyền Admin)',
+  })
   async findAll() {
     return this.devicesService.findAll();
   }
 
   /**
    * GET /api/devices/:id
-   * Lấy thông tin device theo ID (Admin only)
+   * Lấy thông tin device theo ID
    */
   @Get(':id')
   @Roles('admin')
-  @ApiOperation({ summary: 'Get device by ID (Admin only)' })
-  @ApiParam({ name: 'id', description: 'Device ID', type: Number })
+  @ApiOperation({
+    summary: 'Lấy thông tin thiết bị theo ID',
+    description: 'Trả về chi tiết thiết bị ESP32 theo ID (chỉ Admin)',
+  })
+  @ApiParam({ name: 'id', description: 'ID của thiết bị', type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Return device information',
+    description: 'Trả về thông tin thiết bị',
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: 'Device not found',
+    description: 'Không tìm thấy thiết bị với ID này',
   })
   async findById(@Param('id', ParseIntPipe) id: number) {
     return this.devicesService.findById(id);
@@ -56,23 +73,26 @@ export class DevicesController {
 
   /**
    * GET /api/devices/code/:deviceCode
-   * Lấy thông tin device theo device code (Admin only)
+   * Lấy thông tin device theo mã thiết bị
    */
   @Get('code/:deviceCode')
   @Roles('admin')
-  @ApiOperation({ summary: 'Get device by device code (Admin only)' })
+  @ApiOperation({
+    summary: 'Lấy thông tin thiết bị theo mã',
+    description: 'Tìm thiết bị ESP32 theo mã thiết bị (VD: ESP32_001)',
+  })
   @ApiParam({
     name: 'deviceCode',
-    description: 'Device code (e.g., ESP32_001)',
+    description: 'Mã thiết bị (VD: ESP32_001)',
     type: String,
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Return device information',
+    description: 'Trả về thông tin thiết bị',
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: 'Device not found',
+    description: 'Không tìm thấy thiết bị với mã này',
   })
   async findByDeviceCode(@Param('deviceCode') deviceCode: string) {
     return this.devicesService.findByDeviceCode(deviceCode);
@@ -80,15 +100,19 @@ export class DevicesController {
 
   /**
    * GET /api/devices/:id/status
-   * Kiểm tra trạng thái online/offline của device (Admin only)
+   * Kiểm tra trạng thái kết nối của device
    */
   @Get(':id/status')
   @Roles('admin')
-  @ApiOperation({ summary: 'Check device online status (Admin only)' })
-  @ApiParam({ name: 'id', description: 'Device ID', type: Number })
+  @ApiOperation({
+    summary: 'Kiểm tra trạng thái kết nối thiết bị',
+    description:
+      'Kiểm tra thiết bị đang online hay offline, thời gian hoạt động cuối',
+  })
+  @ApiParam({ name: 'id', description: 'ID của thiết bị', type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Return device online status',
+    description: 'Trả về trạng thái: isOnline, lastSeen',
   })
   async checkStatus(@Param('id', ParseIntPipe) id: number) {
     const device = await this.devicesService.findById(id);
