@@ -30,6 +30,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import mqttConfig from './config/mqtt.config';
 import databaseConfig from './config/database.config';
 import jwtConfig from './config/jwt.config';
+import { DevicesService } from './devices/devices.service';
 
 @Module({
   imports: [
@@ -39,8 +40,8 @@ import jwtConfig from './config/jwt.config';
       load: [mqttConfig, databaseConfig, jwtConfig],
     }),
     PrismaModule,
-    MqttModule,
     DevicesModule,
+    MqttModule,
     CommandsModule,
     GatewayModule,
     GardensModule,

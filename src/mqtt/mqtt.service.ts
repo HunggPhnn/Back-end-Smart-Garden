@@ -21,13 +21,14 @@ import { MqttClient } from 'mqtt';
 export class MqttService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MqttService.name);
   private client: MqttClient;
+  private isSubscribed = false; // Track subscription state
 
   // Map để lưu các message handlers
-  // Key: topic pattern, Value: callback function
-  private messageHandlers: Map<string, (topic: string, payload: any) => void> =
+  // Key: topic pattern, Value: ARRAY of callback functions (support multiple handlers per pattern)
+  private messageHandlers: Map<string, Array<(topic: string, payload: any) => void>> =
     new Map();
 
-  constructor(private configService: ConfigService) {}
+  constructor(private configService: ConfigService) { }
 
   /**
    * Kết nối MQTT khi module khởi tạo
@@ -71,7 +72,7 @@ export class MqttService implements OnModuleInit, OnModuleDestroy {
       // Event:  Kết nối thành công
       this.client.on('connect', () => {
         this.logger.log('✅ MQTT connected successfully');
-        this.subscribeToTopics();
+        // DON'T subscribe here - wait for handlers to be registered first
         resolve();
       });
 
@@ -96,6 +97,24 @@ export class MqttService implements OnModuleInit, OnModuleDestroy {
         this.logger.log('🔄 MQTT reconnecting...');
       });
     });
+  }
+
+  /**
+   * Ensure topics are subscribed (called after handlers are registered)
+   */
+  ensureSubscribed(): void {
+    if (this.isSubscribed) {
+      this.logger.debug('Already subscribed to topics');
+      return;
+    }
+
+    if (!this.client || !this.client.connected) {
+      this.logger.warn('Cannot subscribe: MQTT client not connected');
+      return;
+    }
+
+    this.subscribeToTopics();
+    this.isSubscribed = true;
   }
 
   /**
@@ -126,11 +145,26 @@ export class MqttService implements OnModuleInit, OnModuleDestroy {
     try {
       const message = JSON.parse(payload.toString());
       this.logger.debug(`📨 Received [${topic}]: ${JSON.stringify(message)}`);
-
-      // Gọi tất cả handlers đã đăng ký
-      this.messageHandlers.forEach((handler, pattern) => {
+      this.logger.debug(
+        `🔍 Current handlers count: ${this.messageHandlers.size}`,
+      );
+      this.logger.debug(
+        `🔍 Handler patterns: ${Array.from(this.messageHandlers.keys()).join(', ')}`,
+      );
+      // Gọi tất cả handlers đã đăng ký cho các patterns match
+      this.messageHandlers.forEach((handlers, pattern) => {
         if (this.topicMatchesPattern(topic, pattern)) {
-          handler(topic, message);
+          // Call ALL handlers registered for this pattern
+          handlers.forEach((handler) => {
+            try {
+              handler(topic, message);
+            } catch (error) {
+              this.logger.error(
+                `Handler error for pattern ${pattern}:`,
+                error.message,
+              );
+            }
+          });
         }
       });
     } catch (error) {
@@ -170,8 +204,14 @@ export class MqttService implements OnModuleInit, OnModuleDestroy {
     pattern: string,
     handler: (topic: string, payload: any) => void,
   ): void {
-    this.messageHandlers.set(pattern, handler);
-    this.logger.log(`📝 Registered handler for:  ${pattern}`);
+    // Get existing handlers for this pattern or create new array
+    const existingHandlers = this.messageHandlers.get(pattern) || [];
+    existingHandlers.push(handler);
+    this.messageHandlers.set(pattern, existingHandlers);
+
+    this.logger.log(
+      `📝 Registered handler for:  ${pattern} (total: ${existingHandlers.length})`,
+    );
   }
 
   /**

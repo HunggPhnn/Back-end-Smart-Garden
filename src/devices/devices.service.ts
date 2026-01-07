@@ -24,7 +24,7 @@ export class DevicesService implements OnModuleInit {
     private mqttService: MqttService,
     @Inject(forwardRef(() => GardenGateway))
     private gardenGateway: GardenGateway,
-  ) {}
+  ) { }
 
   onModuleInit() {
     this.mqttService.registerHandler(
@@ -38,6 +38,9 @@ export class DevicesService implements OnModuleInit {
     );
 
     this.logger.log('✅ Device MQTT handlers registered');
+
+    // Ensure topics are subscribed AFTER handlers are registered
+    this.mqttService.ensureSubscribed();
   }
 
   /**
@@ -47,6 +50,7 @@ export class DevicesService implements OnModuleInit {
     topic: string,
     payload: SensorMessageDto,
   ): Promise<void> {
+    this.logger.debug('handleSensorData CALLED with topic: ' + topic);
     try {
       const gardenId = this.mqttService.extractGardenIdFromTopic(topic);
 
@@ -57,10 +61,10 @@ export class DevicesService implements OnModuleInit {
 
       this.logger.debug(
         `📊 Sensor data from garden ${gardenId}: ` +
-          `temp=${payload.sensors.temperature}°C, ` +
-          `humidity=${payload.sensors.air_humidity}%, ` +
-          `soil=${payload.sensors.soil_moisture}%, ` +
-          `dark=${payload.sensors.is_dark}`,
+        `temp=${payload.sensors.temperature}°C, ` +
+        `humidity=${payload.sensors.air_humidity}%, ` +
+        `soil=${payload.sensors.soil_moisture}%, ` +
+        `dark=${payload.sensors.is_dark}`,
       );
 
       const device = await this.prisma.device.findUnique({
@@ -122,8 +126,8 @@ export class DevicesService implements OnModuleInit {
 
       this.logger.debug(
         `📡 Device status:  ${payload.device_id} - ` +
-          `pump=${payload.pump_status}, led=${payload.led_status}, ` +
-          `connected=${payload.is_connected}`,
+        `pump=${payload.pump_status}, led=${payload.led_status}, ` +
+        `connected=${payload.is_connected}`,
       );
 
       await this.prisma.device.update({
