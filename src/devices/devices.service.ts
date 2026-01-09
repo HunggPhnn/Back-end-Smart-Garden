@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { MqttService } from '../mqtt/mqtt.service';
 import { GardenGateway } from '../gateway/garden.gateway';
+import { IrrigationService } from '../irrigation/irrigation.service';
 import {
   SensorMessageDto,
   DeviceStatusMessageDto,
@@ -24,6 +25,7 @@ export class DevicesService implements OnModuleInit {
     private mqttService: MqttService,
     @Inject(forwardRef(() => GardenGateway))
     private gardenGateway: GardenGateway,
+    private irrigationService: IrrigationService,
   ) { }
 
   onModuleInit() {
@@ -125,10 +127,19 @@ export class DevicesService implements OnModuleInit {
       const gardenId = this.mqttService.extractGardenIdFromTopic(topic);
 
       this.logger.debug(
-        `📡 Device status:  ${payload.device_id} - ` +
+        `📡 Device status: ${payload.device_id} - ` +
         `pump=${payload.pump_status}, led=${payload.led_status}, ` +
         `connected=${payload.is_connected}`,
       );
+
+      // Get current device state to detect pump status change
+      const currentDevice = await this.prisma.device.findUnique({
+        where: { deviceCode: payload.device_id },
+        include: { garden: true },
+      });
+
+      const wasPumpOn = currentDevice?.isPumpOn || false;
+      const isPumpOn = payload.pump_status;
 
       await this.prisma.device.update({
         where: { deviceCode: payload.device_id },
@@ -148,6 +159,14 @@ export class DevicesService implements OnModuleInit {
           isConnected: payload.is_connected,
           timestamp: new Date().toISOString(),
         });
+
+        // Nếu pump vừa tắt (was ON -> now OFF), cập nhật irrigation log
+        if (wasPumpOn && !isPumpOn && currentDevice?.garden) {
+          this.logger.log(
+            `💧 Pump turned off for garden ${gardenId}, ending irrigation log`,
+          );
+          await this.irrigationService.endIrrigation(gardenId, 'completed');
+        }
       }
     } catch (error) {
       this.logger.error(

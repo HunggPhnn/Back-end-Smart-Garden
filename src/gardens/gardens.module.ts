@@ -4,15 +4,17 @@ import { GardensService } from './gardens.service';
 import { CommandsModule } from '../commands/commands.module';
 import { DevicesModule } from '../devices/devices.module';
 import { GatewayModule } from '../gateway/gateway.module';
+import { IrrigationModule } from '../irrigation/irrigation.module';
 
 @Module({
   imports: [
     CommandsModule,
-    DevicesModule,
+    forwardRef(() => DevicesModule),
     forwardRef(() => GatewayModule), // forwardRef để tránh circular dependency
+    forwardRef(() => IrrigationModule),
   ],
   controllers: [GardensController],
   providers: [GardensService],
   exports: [GardensService],
 })
-export class GardensModule {}
+export class GardensModule { }

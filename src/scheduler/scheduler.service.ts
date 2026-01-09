@@ -5,7 +5,7 @@ import { SensorsService } from '../sensors/sensors.service';
 import { CommandsService } from '../commands/commands.service';
 import { IrrigationService } from '../irrigation/irrigation.service';
 import { GardenGateway } from '../gateway/garden.gateway';
-import { differenceInHours } from 'date-fns';
+import { differenceInHours, differenceInMinutes } from 'date-fns';
 
 @Injectable()
 export class SchedulerService {
@@ -20,7 +20,7 @@ export class SchedulerService {
     private commandsService: CommandsService,
     private irrigationService: IrrigationService,
     private gardenGateway: GardenGateway,
-  ) {}
+  ) { }
 
   /**
    * Lưu sensor log mỗi 5 phút
@@ -93,17 +93,17 @@ export class SchedulerService {
           shouldIrrigate = true;
         } else {
           // Kiểm tra đã qua interval chưa
-          const hoursSinceLastIrrigation = differenceInHours(
+          const minutesSinceLastIrrigation = differenceInMinutes(
             now,
             lastIrrigation,
           );
-          shouldIrrigate = hoursSinceLastIrrigation >= intervalHours;
+          shouldIrrigate = minutesSinceLastIrrigation >= intervalHours;
         }
 
         if (shouldIrrigate) {
           this.logger.log(
             `⏰ Periodic irrigation triggered for garden ${garden.id} ` +
-              `(interval: ${intervalHours}h)`,
+            `(interval: ${intervalHours}h)`,
           );
 
           await this.executePeriodicIrrigation(garden);
@@ -124,6 +124,7 @@ export class SchedulerService {
         garden.id,
         'periodic',
         `Periodic irrigation (every ${garden.periodicIntervalHours} hours)`,
+        garden.autoIrrigationDuration,
       );
 
       // Gửi lệnh bật pump

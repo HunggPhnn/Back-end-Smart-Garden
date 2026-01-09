@@ -23,7 +23,8 @@ import { WsEvents } from '../common/types/mqtt-payload.types';
  */
 @WebSocketGateway({
   cors: {
-    origin: '*', // Production: đổi thành domain cụ thể
+    origin: 'localhost:3001',
+    methods: ['GET', 'POST'],
   },
   namespace: '/garden', // ws://localhost:3000/garden
 })

@@ -19,7 +19,7 @@ export class AutomationService implements OnModuleInit {
     private irrigationService: IrrigationService,
     private gardenGateway: GardenGateway,
     private mqttService: MqttService,
-  ) {}
+  ) { }
 
   onModuleInit() {
     // Đăng ký handler để xử lý automation khi nhận sensor data
@@ -80,7 +80,7 @@ export class AutomationService implements OnModuleInit {
     if (soilMoisture < garden.autoIrrigationThreshold) {
       this.logger.log(
         `🌱 Auto irrigation triggered for garden ${garden.id}:  ` +
-          `soil=${soilMoisture}% < threshold=${garden.autoIrrigationThreshold}%`,
+        `soil=${soilMoisture}% < threshold=${garden.autoIrrigationThreshold}%`,
       );
 
       // Đánh dấu đang tưới
@@ -92,6 +92,7 @@ export class AutomationService implements OnModuleInit {
           garden.id,
           'auto',
           `Auto irrigation: soil moisture ${soilMoisture}% < threshold ${garden.autoIrrigationThreshold}%`,
+          garden.autoIrrigationDuration,
         );
 
         // Gửi lệnh bật pump

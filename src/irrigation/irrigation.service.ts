@@ -1,12 +1,66 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { IrrigationLog, IrrigationMode } from '@prisma/client';
 
 @Injectable()
-export class IrrigationService {
+export class IrrigationService implements OnModuleInit {
   private readonly logger = new Logger(IrrigationService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
+
+  async onModuleInit() {
+    await this.cleanupStuckLogs();
+  }
+
+  /**
+   * Cleanup logs bị treo khi server restart
+   */
+  private async cleanupStuckLogs() {
+    this.logger.log('Cleaning up stuck irrigation logs...');
+
+    // Tìm các logs đang started
+    const stuckLogs = await this.prisma.irrigationLog.findMany({
+      where: { status: 'started' },
+    });
+
+    for (const log of stuckLogs) {
+      // Kiểm tra xem irrigation có thực sự đang active không
+      const irrigation = await this.prisma.irrigation.findUnique({
+        where: { gardenId: log.gardenId },
+      });
+
+      // Nếu không active hoặc system restart (mặc định là stop hết khi restart để an toàn)
+      // Trong trường hợp này, ta assume là nếu server restart thì các process tưới cũ coi như kết thúc/failed
+      // Tuy nhiên, nếu ESP32 vẫn đang tưới thì sao? 
+      // Backend restart không có nghĩa là ESP32 dừng. 
+      // Nhưng để data consistent, ta đánh dấu là 'failed' hoặc 'completed' với note hệ thống.
+
+      await this.prisma.irrigationLog.update({
+        where: { id: log.id },
+        data: {
+          endTime: new Date(),
+          status: 'completed',
+          note: log.note ? `${log.note} (System Restarted)` : 'System Restarted',
+        },
+      });
+
+      // Cũng cần reset bảng Irrigation nếu nó đang treo
+      if (irrigation?.isActive) {
+        await this.prisma.irrigation.update({
+          where: { gardenId: log.gardenId },
+          data: {
+            isActive: false,
+            startTime: null,
+            mode: null,
+          },
+        });
+      }
+    }
+
+    if (stuckLogs.length > 0) {
+      this.logger.log(`Cleaned up ${stuckLogs.length} stuck irrigation logs`);
+    }
+  }
 
   /**
    * Tạo irrigation log khi bắt đầu tưới
@@ -15,6 +69,7 @@ export class IrrigationService {
     gardenId: number,
     mode: IrrigationMode,
     note?: string,
+    duration?: number,
   ): Promise<IrrigationLog> {
     // Cập nhật trạng thái irrigation
     await this.prisma.irrigation.upsert({
@@ -39,6 +94,7 @@ export class IrrigationService {
         mode,
         status: 'started',
         note,
+        duration, // Lưu duration dự kiến ngay từ đầu
       },
     });
 

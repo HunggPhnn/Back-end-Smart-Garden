@@ -46,9 +46,15 @@ async function bootstrap() {
   // CORS - Cho phép Mobile App / Web App gọi API
   // ==========================================
   app.enableCors({
-    origin: '*', // Production: đổi thành domain cụ thể
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    origin: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Requested-With',
+      'Accept',
+    ],
+    credentials: true,
   });
 
   // ==========================================
